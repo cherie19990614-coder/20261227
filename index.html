@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>極速國文王:終極賽道大冒險</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="engine-load-error" role="alert">
+    <div>
+      <h1>遊戲引擎載入失敗</h1>
+      <p>請確認網路連線並使用支援 WebGL 的瀏覽器後重新整理。</p>
+    </div>
+  </div>
+
+  <!-- 1. 選角與難度畫面 -->
+  <section id="select-screen" class="overlay active">
+    <div class="panel">
+      <h1>極速國文王:終極賽道大冒險</h1>
+      <div class="sub">先選擇 Q 版車手與難度，再進入等角立體主題地圖展開闖關</div>
+
+      <div class="grid-3" id="char-cards">
+        <div class="card selected" data-char="mario">
+          <span class="badge">平衡穩健</span>
+          <div class="character-art"><img src="圖檔/馬力歐.png" alt="馬力歐角色圖"></div>
+          <h3>馬力歐</h3>
+          <p>精準操控、手感均衡，轉向半徑穩定，適合熟悉賽道與護欄反彈。</p>
+        </div>
+        <div class="card" data-char="shyguy">
+          <span class="badge">靈巧起步</span>
+          <div class="character-art"><img src="圖檔/嘿呵.jpeg" alt="嘿呵角色圖"></div>
+          <h3>嘿呵</h3>
+          <p>加速度更快、車身輕巧，最適合在中央奇諾比奧障礙間靈活鑽行。</p>
+        </div>
+        <div class="card" data-char="waluigi">
+          <span class="badge">極速緩衝</span>
+          <div class="character-art"><img src="圖檔/瓦路易吉.jpeg" alt="瓦路易吉角色圖"></div>
+          <h3>瓦路易吉</h3>
+          <p>最高時速最快，且碰撞護欄或奇諾比奧時的反彈減弱，衝刺感最強。</p>
+        </div>
+      </div>
+
+      <div class="grid-3" id="diff-cards">
+        <div class="card selected" data-diff="easy">
+          <span class="badge">入門</span>
+          <h3>簡單</h3>
+          <p>每局從 15 題簡單題中隨機抽 10 題，車速較溫和。</p>
+        </div>
+        <div class="card" data-diff="normal">
+          <span class="badge">標準</span>
+          <h3>中等</h3>
+          <p>每局從 15 題中等題中隨機抽 10 題，搭配標準賽車節奏。</p>
+        </div>
+        <div class="card" data-diff="hard">
+          <span class="badge">進階</span>
+          <h3>困難</h3>
+          <p>每局從 15 題困難題中隨機抽 10 題，最高速度更快，挑戰 8 題以上煙火！</p>
+        </div>
+      </div>
+
+      <button id="to-map-btn" class="btn-primary">確認並進入等角立體主題地圖</button>
+    </div>
+  </section>
+
+  <!-- 2. 等角立體主題地圖 HUD -->
+  <section id="map-hud">
+    <div class="map-left">
+      <div id="map-summary">車手：馬力歐｜難度：簡單</div>
+      <div class="map-progress">第一關：賽車 → 第二關：城堡舞廳</div>
+    </div>
+    <div class="map-right">
+      <button class="map-btn" id="zoom-in">+</button>
+      <button class="map-btn" id="zoom-out">-</button>
+      <button class="map-btn active" data-sec="0">01</button>
+      <button class="map-btn" data-sec="1">02</button>
+      <button class="map-btn" data-sec="2">03</button>
+      <button class="map-btn" data-sec="3">04</button>
+      <button class="map-btn" data-sec="4">05</button>
+      <button class="map-btn" data-sec="5">06</button>
+    </div>
+    <div class="map-bottom">
+      <div>
+        <div id="sec-title">01・起跑迎賓大道</div>
+        <div id="sec-desc">
+          兩側紅白護欄與中央奇諾比奧障礙，考驗閃躲與起步。
+        </div>
+      </div>
+      <button id="start-race-btn" class="btn-primary">
+        開始出發（進入賽車）
+      </button>
+    </div>
+  </section>
+
+  <div id="player-dialogue" class="player-dialogue" role="status" aria-live="polite">
+    <div class="player-dialogue-speaker" id="player-dialogue-speaker"></div>
+    <div class="player-dialogue-line" id="player-dialogue-line"></div>
+  </div>
+
+  <!-- 3. 賽車 / 隧道 HUD -->
+  <section id="race-hud">
+    <div class="hud-top">
+      <div class="pill" id="hud-status">階段：賽道前進｜答對：0 / 10</div>
+      <div class="hud-actions">
+        <button class="small-btn" id="mute-btn">聲音：開</button>
+        <button class="small-btn" id="back-select-btn">重選角色</button>
+      </div>
+    </div>
+    <aside id="ballroom-ticket" class="ballroom-ticket" aria-live="polite" aria-label="文華舞帖，已蓋章 0/8 枚">
+      <div class="ballroom-ticket-title">文華舞帖</div>
+      <div class="ballroom-stamps" aria-hidden="true">
+        <span class="ballroom-stamp">♡</span>
+        <span class="ballroom-stamp">♡</span>
+        <span class="ballroom-stamp">♡</span>
+        <span class="ballroom-stamp">♡</span>
+        <span class="ballroom-stamp">♡</span>
+        <span class="ballroom-stamp">♡</span>
+        <span class="ballroom-stamp">♡</span>
+        <span class="ballroom-stamp">♡</span>
+      </div>
+      <div class="ballroom-ticket-count" id="ballroom-ticket-count">0 / 8</div>
+    </aside>
+    <div class="tunnel-entry-prompt" id="tunnel-entry-prompt" role="group" aria-label="隧道入口操作">
+      <div class="tunnel-entry-label">前方隧道入口</div>
+      <button class="small-btn" id="enter-tunnel-btn">開啟大燈並進入隧道</button>
+    </div>
+    <div class="reminder-banner" id="reminder-banner">
+      螢幕按鈕或方向鍵駕駛｜閃避障礙，抵達隧道口按「開啟大燈並進入隧道」
+    </div>
+    <div id="drive-controls" aria-label="賽車觸控操控">
+      <div class="drive-pad steering">
+        <button class="drive-btn" data-control="arrowleft" aria-label="向左轉" title="向左轉">◀</button>
+        <button class="drive-btn" data-control="arrowright" aria-label="向右轉" title="向右轉">▶</button>
+      </div>
+      <div class="drive-pad pedals">
+        <button class="drive-btn reverse" data-control="arrowdown" aria-label="減速與倒退" title="減速／倒退">▼</button>
+        <button class="drive-btn accelerate" data-control="arrowup" aria-label="加速前進" title="加速前進">▲</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 國文答題 Modal -->
+  <div id="quiz-modal">
+    <div class="quiz-box">
+      <div class="quiz-speaker">
+        <div class="quiz-speaker-portrait">
+          <img class="quiz-host-image" id="quiz-host-image" alt="">
+          <div class="quiz-host" id="quiz-host">關主 1/10・庫巴</div>
+        </div>
+        <div class="quiz-speech-bubble" aria-live="polite">
+          <button type="button" class="quiz-hint-elf" id="quiz-hint-button" aria-label="點選提示小精靈聽提示">
+            <svg viewBox="0 0 100 120" aria-hidden="true">
+              <path d="M39 51C21 28 12 41 21 57c5 9 13 10 21 5M61 51c18-23 27-10 18 6-5 9-13 10-21 5" fill="#bae6fd" stroke="#38bdf8" stroke-width="3"/>
+              <path d="M34 79c-8-7-12-17-12-26 0-5 5-7 9-3l8 9M66 79c8-7 12-17 12-26 0-5-5-7-9-3l-8 9" fill="#22c55e" stroke="#15803d" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M34 45c-8 7-11 5-15 1 7-1 10-5 14-10M66 45c8 7 11 5 15 1-7-1-10-5-14-10" fill="#ffd6b0" stroke="#e9a77d" stroke-width="2"/>
+              <ellipse cx="50" cy="45" rx="19" ry="21" fill="#ffd6b0"/>
+              <path d="M31 43c0-17 10-26 22-25 12 1 18 9 18 23-6-5-12-8-19-8-8 0-14 4-21 10Z" fill="#16a34a" stroke="#15803d" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M47 20c2-9 12-14 22-11-7 4-8 9-5 15" fill="#22c55e" stroke="#15803d" stroke-width="3" stroke-linejoin="round"/>
+              <ellipse cx="43" cy="46" rx="2.5" ry="3.5" fill="#172033"/>
+              <ellipse cx="57" cy="46" rx="2.5" ry="3.5" fill="#172033"/>
+              <circle cx="37" cy="53" r="3" fill="#fb7185" opacity=".8"/>
+              <circle cx="63" cy="53" r="3" fill="#fb7185" opacity=".8"/>
+              <path d="M45 57c3 4 7 4 10 0" fill="none" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M37 70c7-5 19-5 26 0l8 29H29l8-29Z" fill="#22c55e" stroke="#15803d" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M40 69l10 9 10-9M50 78v17" fill="none" stroke="#fef3c7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M16 24l2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5ZM82 67l2 4 4 2-4 2-2 4-2-4-4-2 4-2 2-4Z" fill="#facc15"/>
+            </svg>
+          </button>
+          <div class="quiz-hint" id="quiz-hint"></div>
+          <div class="quiz-guest-line" id="quiz-guest-line" hidden></div>
+          <div class="quiz-q" id="quiz-q">題目載入中...</div>
+        </div>
+      </div>
+      <div class="quiz-difficulty easy" id="quiz-difficulty">題目難度：易</div>
+      <div class="quiz-opts" id="quiz-opts"></div>
+      <div class="quiz-feedback" id="quiz-feedback"></div>
+      <button class="quiz-next" id="quiz-next">繼續前進</button>
+    </div>
+  </div>
+
+  <script
+    src="https://unpkg.com/three@0.159.0/build/three.min.js"
+    onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js';">
+  </script>
+  <script src="sketch.js"></script>
+</body>
+</html>
